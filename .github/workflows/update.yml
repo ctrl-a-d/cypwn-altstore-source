@@ -75,6 +75,14 @@ jobs:
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: docs
+      - name: Upload cleaned source for repository sync
+        if: steps.clean.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: source-json
+          path: docs/source.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Report unchanged source
         if: steps.clean.outputs.changed != 'true'
         run: echo 'Source unchanged. No deployment required.' >> "$GITHUB_STEP_SUMMARY"
@@ -117,3 +125,49 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write(f'Deployed and verified public JSON endpoint: {url}\n')
           PY
+  sync-repo:
+    if: ${{ always() && github.event_name != 'pull_request' && needs.build.result == 'success' && (needs.deploy.result == 'success' || needs.deploy.result == 'skipped') }}
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Download cleaned source
+        if: needs.build.outputs.changed == 'true'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: source-json
+          path: docs
+      - name: Commit source update or keepalive
+        env:
+          CHANGED: ${{ needs.build.outputs.changed }}
+          MAX_AGE_SECONDS: '3888000'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ "$CHANGED" == 'true' ]]; then
+            if git diff --quiet -- docs/source.json; then
+              echo 'docs/source.json already matches the published source; no commit needed.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git add -- docs/source.json
+            git commit -m 'chore(source): update cleaned CyPwn source'
+            git push origin HEAD:main
+            echo 'Committed updated docs/source.json to main.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+            if (( age >= MAX_AGE_SECONDS )); then
+              git commit --allow-empty -m 'chore: keep scheduled workflow active'
+              git push origin HEAD:main
+              echo "Pushed keepalive commit (HEAD was ${age}s old)." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "No commit or keepalive needed (HEAD is ${age}s old)." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
