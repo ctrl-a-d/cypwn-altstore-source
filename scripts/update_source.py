@@ -10,7 +10,7 @@ import re
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
 UPSTREAM = "https://ipa.cypwn.xyz/cypwn.json"
@@ -76,6 +76,21 @@ def validate_url(value):
     require(parsed.scheme in ("http", "https") and bool(parsed.hostname)
             and not parsed.username and not parsed.password
             and not any(ord(c) < 32 for c in value), f"Invalid URL: {value!r}")
+
+
+def cache_bust_url(url, token=None):
+    """Return url with its `_` query parameter set to a cache-busting token.
+
+    Existing query parameters are preserved; a pre-existing `_` is replaced.
+    Only use this for fetch URLs, never for URLs written into published JSON.
+    """
+    validate_url(url)
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "_"]
+    query.append(("_", str(int(time.time()) if token is None else token)))
+    result = urlunsplit(parts._replace(query=urlencode(query)))
+    validate_url(result)
+    return result
 
 
 def date_key(value):
@@ -272,10 +287,11 @@ def main(argv=None):
     require(args.min_apps > 0, "min-apps must be positive")
     previous = None
     if args.previous_url:
-        previous = fetch_json(args.previous_url, allow_missing=args.bootstrap)
+        # Bypass CDN caches (e.g. Fastly on Pages) so a fresh deploy is never compared against stale JSON.
+        previous = fetch_json(cache_bust_url(args.previous_url), allow_missing=args.bootstrap)
     elif args.output.exists():
         previous = parse_json(args.output.read_bytes())
-    upstream = parse_json(args.input.read_bytes()) if args.input else fetch_json(UPSTREAM)
+    upstream = parse_json(args.input.read_bytes()) if args.input else fetch_json(cache_bust_url(UPSTREAM))
     candidate = transform(upstream, args.source_url)
     guard_count(candidate, previous, args.min_apps, args.allow_large_drop)
     changed = candidate != previous

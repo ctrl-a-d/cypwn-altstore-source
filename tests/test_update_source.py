@@ -148,6 +148,47 @@ class CleanerTests(unittest.TestCase):
                     with self.assertRaises(HTTPError):
                         cleaner.fetch_json(URL, allow_missing=True)
 
+    def test_cache_bust_url_bare(self):
+        self.assertEqual(cleaner.cache_bust_url('https://example.com/a.json', 123),
+                         'https://example.com/a.json?_=123')
+
+    def test_cache_bust_url_default_token_is_timestamp(self):
+        with patch.object(cleaner.time, 'time', return_value=1700000000.9):
+            self.assertEqual(cleaner.cache_bust_url('https://example.com/a.json'),
+                             'https://example.com/a.json?_=1700000000')
+
+    def test_cache_bust_url_preserves_query_and_fragment(self):
+        self.assertEqual(cleaner.cache_bust_url('https://example.com/a.json?x=1&y=a%20b&z=#f', 5),
+                         'https://example.com/a.json?x=1&y=a+b&z=&_=5#f')
+
+    def test_cache_bust_url_replaces_existing_param(self):
+        self.assertEqual(cleaner.cache_bust_url('https://example.com/a.json?_=old&x=1&_=older', 7),
+                         'https://example.com/a.json?x=1&_=7')
+
+    def test_cache_bust_url_rejects_invalid_urls(self):
+        for bad in ('javascript:alert(1)', 'https://user:pw@example.com/a.json', 'ftp://example.com/a'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                cleaner.cache_bust_url(bad, 1)
+
+    def test_main_fetches_cache_busted_urls_but_keeps_source_url_clean(self):
+        previous = cleaner.transform(source(app()), URL)
+        fetched = []
+
+        def fake_fetch(url, allow_missing=False):
+            fetched.append(url)
+            return previous if url.startswith(URL) else source(app())
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)/'source.json'
+            with patch.object(cleaner, 'fetch_json', side_effect=fake_fetch), \
+                    patch.object(cleaner.time, 'time', return_value=1700000000):
+                cleaner.main(['--output', str(output), '--source-url', URL,
+                              '--previous-url', URL, '--min-apps', '1'])
+            written = json.loads(output.read_text())
+        self.assertEqual(fetched, [URL + '?_=1700000000', cleaner.UPSTREAM + '?_=1700000000'])
+        self.assertEqual(written['sourceURL'], URL)
+        self.assertNotIn('_=', json.dumps(written))
+
     def test_atomic_replace_failure_preserves_file(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)/'source.json'

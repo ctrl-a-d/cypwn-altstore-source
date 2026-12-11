@@ -12,6 +12,10 @@ on:
         description: 'After inspecting upstream: permit an app-count drop over 20%'
         type: boolean
         default: false
+      force_deploy:
+        description: 'Redeploy to GitHub Pages even if source.json is unchanged'
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'scripts/**'
@@ -46,6 +50,7 @@ jobs:
       pages: read
     outputs:
       changed: ${{ steps.clean.outputs.changed }}
+      publish: ${{ steps.decide.outputs.publish }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -70,8 +75,21 @@ jobs:
           if [[ "$ALLOW_LARGE_DROP" == "true" ]]; then options+=(--allow-large-drop); fi
           python scripts/update_source.py --source-url "$SOURCE_URL" \
             --previous-url "$SOURCE_URL" "${options[@]}"
+      - name: Decide whether to publish to Pages
+        id: decide
+        env:
+          CHANGED: ${{ steps.clean.outputs.changed }}
+          FORCE_DEPLOY: ${{ inputs.force_deploy }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CHANGED" == 'true' || "$FORCE_DEPLOY" == 'true' ]]; then
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Upload only JSON metadata
-        if: steps.clean.outputs.changed == 'true'
+        if: steps.decide.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: docs
@@ -84,10 +102,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Report unchanged source
-        if: steps.clean.outputs.changed != 'true'
+        if: steps.decide.outputs.publish != 'true'
         run: echo 'Source unchanged. No deployment required.' >> "$GITHUB_STEP_SUMMARY"
   deploy:
-    if: needs.build.outputs.changed == 'true'
+    if: needs.build.outputs.publish == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
