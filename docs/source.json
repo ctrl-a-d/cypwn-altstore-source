@@ -14,18 +14,18 @@
   },
   "apps": [
     {
-      "name": "Stremio-2.0.7",
+      "name": "Stremio-2.1.3",
       "bundleIdentifier": "com.stremio.pal",
-      "developerName": "Stremio-2.0.7 x CyPwn",
-      "version": "2.0.7",
-      "versionDate": "2026-08-28",
-      "downloadURL": "https://ipa.cypwn.xyz/ipas/Stremio-2.0.7.ipa",
+      "developerName": "Stremio-2.1.3 x CyPwn",
+      "version": "2.1.3",
+      "versionDate": "2026-12-08",
+      "downloadURL": "https://ipa.cypwn.xyz/ipas/Stremio-2.1.3.ipa",
       "localizedDescription": "",
-      "iconURL": "https://ipa.cypwn.xyz/serve/icons/Stremio-2.0.7.png",
+      "iconURL": "https://ipa.cypwn.xyz/serve/icons/Stremio-2.1.3.png",
       "tintColor": "FFC300",
-      "size": 79974891,
+      "size": 89632276,
       "screenshotURLs": [
-        "https://ipa.cypwn.xyz/serve/screenshots/Stremio-2.0.7/Stremio-2.0.7-0.png"
+        "https://ipa.cypwn.xyz/serve/screenshots/Stremio-2.1.3/Stremio-2.1.3-0.png"
       ]
     },
     {
@@ -2780,6 +2780,16 @@
     }
   ],
   "news": [
+    {
+      "title": "Stremio-2.1.3 now available!",
+      "identifier": "cypwn.Stremio-2.1.3.2.1.3",
+      "caption": "Stremio-2.1.3 added to the CyPwn Library",
+      "tintColor": "FFC300",
+      "imageURL": "https://ipa.cypwn.xyz/serve/icons/Stremio-2.1.3.png",
+      "date": "2026-12-08",
+      "url": "https://ipa.cypwn.xyz",
+      "notify": true
+    },
     {
       "title": "Stremio-2.0.7 now available!",
       "identifier": "cypwn.Stremio-2.0.7.2.0.7",
