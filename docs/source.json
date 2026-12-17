@@ -14,6 +14,21 @@
   },
   "apps": [
     {
+      "name": "KeePassium-1.53-Cracked",
+      "bundleIdentifier": "com.keepassium.ios",
+      "developerName": "KeePassium-1.53-Cracked x CyPwn",
+      "version": "1.53",
+      "versionDate": "2026-12-16",
+      "downloadURL": "https://ipa.cypwn.xyz/ipas/KeePassium-1.53-Cracked.ipa",
+      "localizedDescription": "Premium features unlocked. iOS 16+.",
+      "iconURL": "https://ipa.cypwn.xyz/serve/icons/KeePassium-1.53-Cracked.png",
+      "tintColor": "FFC300",
+      "size": 11051991,
+      "screenshotURLs": [
+        "https://ipa.cypwn.xyz/serve/screenshots/KeePassium-1.53-Cracked/KeePassium-1.53-Cracked-0.png"
+      ]
+    },
+    {
       "name": "TVST",
       "bundleIdentifier": "com.jonathanantoine.TVST",
       "developerName": "TVST x CyPwn",
@@ -2829,6 +2844,16 @@
     }
   ],
   "news": [
+    {
+      "title": "KeePassium-1.53-Cracked now available!",
+      "identifier": "cypwn.KeePassium-1.53-Cracked.1.53",
+      "caption": "KeePassium-1.53-Cracked added to the CyPwn Library",
+      "tintColor": "FFC300",
+      "imageURL": "https://ipa.cypwn.xyz/serve/icons/KeePassium-1.53-Cracked.png",
+      "date": "2026-12-16",
+      "url": "https://ipa.cypwn.xyz",
+      "notify": true
+    },
     {
       "title": "TVST now available!",
       "identifier": "cypwn.TVST.202612061029",
